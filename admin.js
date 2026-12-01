@@ -5464,59 +5464,26 @@ function validateChampionsBeforeStart() {
 
 // =========================================================
 // CHECK WHETHER ALL LEAGUE FIXTURES ARE COMPLETE
+// Used by existing season-completion controls.
+// This helper does not create or save title records.
 // =========================================================
 
-// =========================================================
-// BUILD A PERMANENT RECORD FOR A COMPLETED REGULAR LEAGUE
-// The current table is read only; no scores or standings change.
-// =========================================================
-
-function createLeagueHistoryRecord() {
-  if (
-    season.format !== "league" ||
-    season.started !== true ||
-    !areLeagueFixturesComplete()
-  ) {
-    return null;
+function areLeagueFixturesComplete() {
+  if (!Array.isArray(fixtures) || fixtures.length === 0) {
+    return false;
   }
 
-  const standings = calculateLeagueTable();
-  if (!standings.length) return null;
-
-  const startDate = season.startDate || "";
-  const endDate = season.endDate || "";
-  const id = [
-    startDate || "no-start-date",
-    endDate || "no-end-date",
-    fixtures.length,
-    standings.map(row => String(row.team || "").trim().toLowerCase()).join("~")
-  ].join("|");
-
-  if (leagueHistory.some(record => record?.id === id)) {
-    return null;
-  }
-
-  return {
-    id,
-    seasonName: season.seasonName || `Season ${leagueHistory.length + 1}`,
-    startDate,
-    endDate,
-    completedAt: Date.now(),
-    champion: standings[0]?.team || "",
-    runnerUp: standings[1]?.team || "",
-    thirdPlace: standings[2]?.team || "",
-    standings: standings.map(row => ({
-      team: row.team,
-      played: row.played,
-      wins: row.wins,
-      draws: row.draws,
-      losses: row.losses,
-      goalsFor: row.goalsFor,
-      goalsAgainst: row.goalsAgainst,
-      goalDifference: row.goalDifference,
-      points: row.points
-    }))
-  };
+  return fixtures.every(function(fixture) {
+    return (
+      fixture.voided === true ||
+      (
+        fixture.homeScore !== null &&
+        fixture.homeScore !== undefined &&
+        fixture.awayScore !== null &&
+        fixture.awayScore !== undefined
+      )
+    );
+  });
 }
 
 
