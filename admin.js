@@ -80,6 +80,8 @@ let champions = {
   thirdPlace: ""
 };
 
+let leagueHistory = [];
+
 let competitionUnsubscribe = null;
 let registrationUnsubscribe = null;
 
@@ -437,6 +439,10 @@ function normalizeCompetitionData(data) {
     ...createDefaultChampions(),
     ...(data?.champions || {})
   };
+
+  leagueHistory = Array.isArray(data?.leagueHistory)
+    ? data.leagueHistory
+    : [];
 }
 
 async function loadCompetition() {
@@ -498,7 +504,8 @@ async function saveCompetition() {
         teams,
         fixtures,
         knockout,
-        champions
+        champions,
+        leagueHistory
       },
       {
         merge: true
@@ -5330,6 +5337,60 @@ function areLeagueFixturesComplete() {
 
 
 // =========================================================
+// BUILD A PERMANENT RECORD FOR A COMPLETED REGULAR LEAGUE
+// The current table is read only; no scores or standings change.
+// =========================================================
+
+function createLeagueHistoryRecord() {
+  if (
+    season.format !== "league" ||
+    season.started !== true ||
+    !areLeagueFixturesComplete()
+  ) {
+    return null;
+  }
+
+  const standings = calculateLeagueTable();
+  if (!standings.length) return null;
+
+  const startDate = season.startDate || "";
+  const endDate = season.endDate || "";
+  const id = [
+    startDate || "no-start-date",
+    endDate || "no-end-date",
+    fixtures.length,
+    standings.map(row => String(row.team || "").trim().toLowerCase()).join("~")
+  ].join("|");
+
+  if (leagueHistory.some(record => record?.id === id)) {
+    return null;
+  }
+
+  return {
+    id,
+    seasonName: season.seasonName || `Season ${leagueHistory.length + 1}`,
+    startDate,
+    endDate,
+    completedAt: Date.now(),
+    champion: standings[0]?.team || "",
+    runnerUp: standings[1]?.team || "",
+    thirdPlace: standings[2]?.team || "",
+    standings: standings.map(row => ({
+      team: row.team,
+      played: row.played,
+      wins: row.wins,
+      draws: row.draws,
+      losses: row.losses,
+      goalsFor: row.goalsFor,
+      goalsAgainst: row.goalsAgainst,
+      goalDifference: row.goalDifference,
+      points: row.points
+    }))
+  };
+}
+
+
+// =========================================================
 // GET SEASON START CONFIRMATION TEXT
 // =========================================================
 
@@ -9330,8 +9391,8 @@ async function clearCompetition() {
       "• Fixtures\n" +
       "• Results\n" +
       "• Champions League knockout stages\n" +
-      "• Competition winners\n" +
-      "• Season settings\n\n" +
+      "• Current fixtures, results and season settings\n\n" +
+      "🏆 Completed League winner and title records will be preserved.\n\n" +
       "✅ Approved teams will NOT be deleted.\n\n" +
       "This action cannot be undone."
     );
@@ -9362,37 +9423,39 @@ async function clearCompetition() {
 
 
   /*
-   * Keep approved teams.
-   *
-   * Only competition-specific data
-   * is reset.
+   * Preserve the completed league table before resetting
+   * the active competition. History is stored separately
+   * and remains when a new season is configured.
    */
+  const previousFixtures = fixtures;
+  const previousSeason = season;
+  const previousKnockout = knockout;
+  const previousChampions = champions;
+  const previousLeagueHistory = leagueHistory;
+
+  const completedLeagueRecord = createLeagueHistoryRecord();
+  if (completedLeagueRecord) {
+    leagueHistory = [...leagueHistory, completedLeagueRecord];
+  }
 
   fixtures = [];
-
-
-  season =
-    createDefaultSeason();
-
-
-  knockout =
-    createDefaultKnockout();
-
-
-  champions =
-    createDefaultChampions();
-
+  season = createDefaultSeason();
+  knockout = createDefaultKnockout();
+  champions = createDefaultChampions();
 
   /*
-   * Save the reset competition while
-   * preserving the existing approved teams.
+   * One Firestore document save stores the history and
+   * resets only the active season fields. If it fails,
+   * restore the in-memory values as well.
    */
-
-  const saved =
-    await saveCompetition();
-
+  const saved = await saveCompetition();
 
   if (!saved) {
+    fixtures = previousFixtures;
+    season = previousSeason;
+    knockout = previousKnockout;
+    champions = previousChampions;
+    leagueHistory = previousLeagueHistory;
     return;
   }
 
