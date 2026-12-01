@@ -50,6 +50,8 @@ let champions = {
   prizeCurrency: ""
 };
 
+let leagueHistory = [];
+
 
 // =========================================================
 // DOM
@@ -108,6 +110,9 @@ const championsPodiumContent =
   document.getElementById(
     "championsPodiumContent"
   );
+
+const leagueHistoryContent =
+  document.getElementById("leagueHistoryContent");
 
 const registrationForm =
   document.getElementById(
@@ -330,6 +335,11 @@ function loadCompetition() {
         fixtures =
           Array.isArray(data.fixtures)
             ? data.fixtures
+            : [];
+
+        leagueHistory =
+          Array.isArray(data.leagueHistory)
+            ? data.leagueHistory
             : [];
 
 
@@ -2500,6 +2510,136 @@ if (registrationForm) {
 
 
 // =========================================================
+// LEAGUE WINNER & ALL-TIME TITLE RECORD
+// =========================================================
+
+function getLeagueHistoryRecordId(recordSeason, recordFixtures, standings) {
+  return [
+    recordSeason?.startDate || "no-start-date",
+    recordSeason?.endDate || "no-end-date",
+    recordFixtures.length,
+    standings.map(row => String(row.team || "").trim().toLowerCase()).join("~")
+  ].join("|");
+}
+
+function getCurrentCompletedLeagueRecord() {
+  if (!isRegularLeagueComplete()) return null;
+
+  const standings = calculateTable();
+  if (!standings.length) return null;
+
+  return {
+    id: getLeagueHistoryRecordId(season, fixtures, standings),
+    seasonName: season.seasonName || `Season ${leagueHistory.length + 1}`,
+    startDate: season.startDate || "",
+    endDate: season.endDate || "",
+    completedAt: Date.now(),
+    champion: standings[0]?.team || "",
+    runnerUp: standings[1]?.team || "",
+    thirdPlace: standings[2]?.team || "",
+    standings
+  };
+}
+
+function renderLeagueHistory() {
+  if (!leagueHistoryContent) return;
+
+  const records = Array.isArray(leagueHistory)
+    ? [...leagueHistory]
+    : [];
+
+  const currentRecord = getCurrentCompletedLeagueRecord();
+
+  if (
+    currentRecord &&
+    !records.some(record => record?.id === currentRecord.id)
+  ) {
+    records.push(currentRecord);
+  }
+
+  if (!records.length) {
+    leagueHistoryContent.innerHTML =
+      "<p>No completed league seasons recorded yet.</p>";
+    return;
+  }
+
+  records.sort((a, b) =>
+    Number(b.completedAt || 0) - Number(a.completedAt || 0)
+  );
+
+  const titleCounts = {};
+
+  records.forEach(record => {
+    const champion = String(record?.champion || "").trim();
+    if (!champion) return;
+
+    const key = champion.toLowerCase();
+    if (!titleCounts[key]) {
+      titleCounts[key] = { team: champion, titles: 0 };
+    }
+    titleCounts[key].titles++;
+  });
+
+  const titleRows = Object.values(titleCounts)
+    .sort((a, b) =>
+      b.titles - a.titles || a.team.localeCompare(b.team)
+    )
+    .map((item, index) => `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeHTML(item.team)}</td>
+        <td><strong>${item.titles}</strong></td>
+      </tr>
+    `).join("");
+
+  const seasonCards = records.map(record => `
+    <article class="league-history-card">
+      <div class="league-history-season">
+        <strong>${escapeHTML(record.seasonName || "League Season")}</strong>
+        <span>${escapeHTML(
+          record.startDate && record.endDate
+            ? record.startDate + " – " + record.endDate
+            : record.endDate || record.startDate || "Dates not recorded"
+        )}</span>
+      </div>
+      <div class="league-history-podium">
+        <div class="history-champion">
+          <span>🥇 Champion</span>
+          <strong>${escapeHTML(record.champion || "—")}</strong>
+        </div>
+        <div>
+          <span>🥈 Runner-up</span>
+          <strong>${escapeHTML(record.runnerUp || "—")}</strong>
+        </div>
+        <div>
+          <span>🥉 Third place</span>
+          <strong>${escapeHTML(record.thirdPlace || "—")}</strong>
+        </div>
+      </div>
+    </article>
+  `).join("");
+
+  leagueHistoryContent.innerHTML = `
+    <div class="league-title-record">
+      <h3>🏆 All-Time League Titles</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Pos</th><th>Team</th><th>Titles</th></tr>
+          </thead>
+          <tbody>${titleRows || '<tr><td colspan="3">No title winners recorded.</td></tr>'}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="league-season-records">
+      <h3>📜 League Winners by Season</h3>
+      ${seasonCards}
+    </div>
+  `;
+}
+
+
+// =========================================================
 // RENDER EVERYTHING
 // =========================================================
 
@@ -2508,6 +2648,8 @@ function renderEverything() {
   renderSeason();
 
   renderWinnerCelebration();
+
+  renderLeagueHistory();
 
   renderTeams();
 
