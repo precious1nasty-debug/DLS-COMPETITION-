@@ -50,6 +50,8 @@ let champions = {
   prizeCurrency: ""
 };
 
+let leagueHistory = [];
+
 
 // =========================================================
 // DOM
@@ -108,6 +110,9 @@ const championsPodiumContent =
   document.getElementById(
     "championsPodiumContent"
   );
+
+const leagueHistoryContent =
+  document.getElementById("leagueHistoryContent");
 
 const registrationForm =
   document.getElementById(
@@ -311,6 +316,7 @@ function loadCompetition() {
 
         if (!snapshot.exists()) {
 
+          leagueHistory = [];
           renderEverything();
 
           return;
@@ -330,6 +336,11 @@ function loadCompetition() {
         fixtures =
           Array.isArray(data.fixtures)
             ? data.fixtures
+            : [];
+
+        leagueHistory =
+          Array.isArray(data.leagueHistory)
+            ? data.leagueHistory
             : [];
 
 
@@ -2500,6 +2511,90 @@ if (registrationForm) {
 
 
 // =========================================================
+// ADMIN-UPLOADED LEAGUE WINNERS & ALL-TIME TITLE RECORD
+// Only the champion and season/year are displayed.
+// =========================================================
+
+function renderLeagueHistory() {
+  if (!leagueHistoryContent) return;
+
+  const records = Array.isArray(leagueHistory)
+    ? [...leagueHistory].filter(record =>
+        String(record?.champion || "").trim() &&
+        String(record?.seasonName || "").trim()
+      )
+    : [];
+
+  records.sort((a, b) =>
+    Number(b.completedAt || 0) - Number(a.completedAt || 0)
+  );
+
+  if (!records.length) {
+    leagueHistoryContent.innerHTML =
+      "<p>No league winners have been uploaded yet.</p>";
+    return;
+  }
+
+  const titleCounts = {};
+
+  records.forEach(record => {
+    const champion = String(record.champion || "").trim();
+    const key = champion.toLowerCase();
+
+    if (!titleCounts[key]) {
+      titleCounts[key] = { team: champion, titles: 0 };
+    }
+
+    titleCounts[key].titles++;
+  });
+
+  const titleRows = Object.values(titleCounts)
+    .sort((a, b) =>
+      b.titles - a.titles || a.team.localeCompare(b.team)
+    )
+    .map((item, index) => `
+      <tr>
+        <td>${index + 1}</td>
+        <td>${escapeHTML(item.team)}</td>
+        <td><strong>${item.titles}</strong></td>
+      </tr>
+    `).join("");
+
+  const seasonCards = records.map(record => `
+    <article class="league-history-card">
+      <div class="league-history-season">
+        <strong>${escapeHTML(record.seasonName)}</strong>
+      </div>
+      <div class="league-history-podium">
+        <div class="history-champion">
+          <span>🏆 League Winner</span>
+          <strong>${escapeHTML(record.champion)}</strong>
+        </div>
+      </div>
+    </article>
+  `).join("");
+
+  leagueHistoryContent.innerHTML = `
+    <div class="league-title-record">
+      <h3>🏆 All-Time League Titles</h3>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr><th>Pos</th><th>Team</th><th>Titles</th></tr>
+          </thead>
+          <tbody>${titleRows}</tbody>
+        </table>
+      </div>
+    </div>
+    <div class="league-season-records">
+      <h3>📜 League Winners by Season</h3>
+      ${seasonCards}
+    </div>
+  `;
+}
+
+
+// =========================================================
 // RENDER EVERYTHING
 // =========================================================
 
@@ -2508,6 +2603,8 @@ function renderEverything() {
   renderSeason();
 
   renderWinnerCelebration();
+
+  renderLeagueHistory();
 
   renderTeams();
 
