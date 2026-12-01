@@ -4150,3 +4150,10 @@ table tr.qualification-team strong {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* League title records now show only the champion. */
+.league-history-podium {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 520px;
+}
