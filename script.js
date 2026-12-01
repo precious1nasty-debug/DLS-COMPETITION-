@@ -267,6 +267,28 @@ function hasResult(fixture) {
   );
 }
 
+// =========================================================
+// REGULAR LEAGUE COMPLETION (PUBLIC DISPLAY ONLY)
+// A voided fixture is resolved but never contributes to
+// the table because getFixtureResult() excludes voids.
+// This does not write to or modify Firestore data.
+// =========================================================
+
+function isRegularLeagueComplete() {
+
+  return (
+    season.format === "league" &&
+    season.started === true &&
+    Array.isArray(fixtures) &&
+    fixtures.length > 0 &&
+    fixtures.every(
+      fixture =>
+        fixture?.voided === true ||
+        hasResult(fixture)
+    )
+  );
+}
+
 
 // =========================================================
 // LOAD COMPETITION
@@ -433,7 +455,8 @@ function renderSeason() {
 
 
   if (
-    season.phase === "completed"
+    season.phase === "completed" ||
+    isRegularLeagueComplete()
   ) {
 
     status =
@@ -2095,6 +2118,107 @@ function renderChampionsPodium() {
 function renderWinnerCelebration() {
 
   if (!winnerCelebration) {
+    return;
+  }
+
+  // Regular League podium is calculated from the public
+  // standings only after every fixture is either scored or voided.
+  // No fixtures, results, season fields, or Firebase data are changed.
+  if (season.format === "league") {
+
+    if (!isRegularLeagueComplete()) {
+      winnerCelebration.style.display = "none";
+      winnerCelebration.innerHTML = "";
+      return;
+    }
+
+    const topThree =
+      calculateTable().slice(0, 3);
+
+    if (topThree.length < 3) {
+      winnerCelebration.style.display = "none";
+      winnerCelebration.innerHTML = "";
+      return;
+    }
+
+    const leagueChampion = topThree[0].team;
+    const leagueRunnerUp = topThree[1].team;
+    const leagueThirdPlace = topThree[2].team;
+
+    winnerCelebration.style.display = "block";
+    winnerCelebration.innerHTML = `
+      <div class="ucl-stage">
+
+        <div class="stage-stars" aria-hidden="true">
+          <span>✦</span><span>·</span><span>✦</span>
+          <span>·</span><span>✦</span><span>·</span>
+          <span>✦</span>
+        </div>
+
+        <div class="stage-crawler-wrap">
+          <div class="stage-crawler">
+            🏆 CONGRATULATIONS — ${escapeHTML(leagueChampion)} — LEAGUE CHAMPIONS 🏆
+          </div>
+        </div>
+
+        <div class="stage-spotlight spotlight-left"></div>
+        <div class="stage-spotlight spotlight-right"></div>
+
+        <div class="stage-title">
+          <span>DLS COMPETITION</span>
+          <strong>LEAGUE CHAMPION</strong>
+        </div>
+
+        <div class="stage-trophy-area">
+          <div class="stage-firework firework-one">✦</div>
+          <div class="stage-firework firework-two">✧</div>
+          <div class="stage-firework firework-three">✦</div>
+          <div class="stage-trophy" aria-label="League trophy">🏆</div>
+          <div class="stage-medal">🥇</div>
+        </div>
+
+        <div class="stage-winner-name">
+          ${escapeHTML(leagueChampion)}
+        </div>
+
+        <div class="stage-podium">
+
+          <div class="podium-block podium-left">
+            <span>2ND PLACE</span>
+            <strong class="podium-team-name">
+              ${escapeHTML(leagueRunnerUp)}
+            </strong>
+          </div>
+
+          <div class="podium-block podium-center">
+            <div class="podium-crown" aria-hidden="true">👑</div>
+            <span>🏆 CHAMPION 🏆</span>
+            <strong class="podium-team-name podium-champion-name">
+              ${escapeHTML(leagueChampion)}
+            </strong>
+            <b>1</b>
+          </div>
+
+          <div class="podium-block podium-right">
+            <span>3RD PLACE</span>
+            <strong class="podium-team-name">
+              ${escapeHTML(leagueThirdPlace)}
+            </strong>
+          </div>
+
+        </div>
+
+        <div class="stage-congratulations">
+          Congratulations to the League Champions!
+        </div>
+
+        <div class="stage-confetti" aria-hidden="true">
+          ✦ ･ ✧ ･ ✦ ･ ✧ ･ ✦ ･ ✧ ･ ✦
+        </div>
+
+      </div>
+    `;
+
     return;
   }
 
