@@ -4090,3 +4090,63 @@ table tr.qualification-team td {
 table tr.qualification-team strong {
   color: #166534 !important;
 }
+
+
+/* =========================================================
+   LEAGUE WINNER & TITLE HISTORY
+========================================================= */
+.league-history-card {
+  border: 1px solid #e1e5eb;
+  border-radius: 12px;
+  padding: 18px;
+  margin: 14px 0;
+  background: #fff;
+}
+.league-history-season {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.league-history-season strong {
+  font-size: 18px;
+}
+.league-history-season span,
+.league-history-podium span {
+  color: #687386;
+  font-size: 13px;
+}
+.league-history-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.league-history-podium > div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 9px;
+  background: #f5f7fa;
+  min-width: 0;
+}
+.league-history-podium strong {
+  overflow-wrap: anywhere;
+}
+.league-history-podium .history-champion {
+  border-top: 4px solid #d4a900;
+}
+.league-title-record {
+  margin-bottom: 28px;
+}
+.league-title-record h3,
+.league-season-records h3 {
+  margin-bottom: 14px;
+}
+@media (max-width: 600px) {
+  .league-history-podium {
+    grid-template-columns: 1fr;
+  }
+}
