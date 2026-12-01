@@ -316,6 +316,7 @@ function loadCompetition() {
 
         if (!snapshot.exists()) {
 
+          leagueHistory = [];
           renderEverything();
 
           return;
