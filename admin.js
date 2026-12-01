@@ -9522,7 +9522,13 @@ async function clearCompetition() {
   /*
    * Reset only the active competition fields.
    * Admin-uploaded league title records are kept unchanged.
+   * Restore the in-memory competition if saving fails.
    */
+  const previousFixtures = fixtures;
+  const previousSeason = season;
+  const previousKnockout = knockout;
+  const previousChampions = champions;
+
   fixtures = [];
   season = createDefaultSeason();
   knockout = createDefaultKnockout();
@@ -9531,6 +9537,10 @@ async function clearCompetition() {
   const saved = await saveCompetition();
 
   if (!saved) {
+    fixtures = previousFixtures;
+    season = previousSeason;
+    knockout = previousKnockout;
+    champions = previousChampions;
     return;
   }
 
