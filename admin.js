@@ -620,6 +620,7 @@ async function loadCompetition() {
       season = createDefaultSeason();
       knockout = createDefaultKnockout();
       champions = createDefaultChampions();
+      leagueHistory = [];
     }
 
     renderLeagueTitleHistoryAdmin();
