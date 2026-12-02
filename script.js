@@ -50,7 +50,7 @@ let champions = {
   prizeCurrency: ""
 };
 
-let leagueHistory = [];
+let trophyCabinet = [];
 
 
 // =========================================================
@@ -111,8 +111,7 @@ const championsPodiumContent =
     "championsPodiumContent"
   );
 
-const leagueHistoryContent =
-  document.getElementById("leagueHistoryContent");
+const trophyCabinetContent=document.getElementById("trophyCabinetContent");
 
 const registrationForm =
   document.getElementById(
@@ -299,6 +298,16 @@ function isRegularLeagueComplete() {
 // LOAD COMPETITION
 // =========================================================
 
+function publicCabinetTeam(r){return String(r?.teamName||r?.champion||"").trim();}
+function publicCabinetCount(r){const n=Number(r?.trophies);return Number.isInteger(n)&&n>=0?n:(r?.champion?1:0);}
+function mergePublicLegacyTrophyRecords(data){
+ const totals=new Map();
+ for(const r of [...(Array.isArray(data?.leagueHistory)?data.leagueHistory:[]),...(Array.isArray(data?.championsHistory)?data.championsHistory:[])]){
+  const name=publicCabinetTeam(r);if(!name)continue;const key=name.toLocaleLowerCase(),old=totals.get(key);
+  totals.set(key,{teamName:old?.teamName||name,trophies:(old?.trophies||0)+publicCabinetCount(r)});
+ }
+ return [...totals.values()];
+}
 function loadCompetition() {
 
   try {
@@ -316,7 +325,7 @@ function loadCompetition() {
 
         if (!snapshot.exists()) {
 
-          leagueHistory = [];
+          trophyCabinet = [];
           renderEverything();
 
           return;
@@ -338,10 +347,7 @@ function loadCompetition() {
             ? data.fixtures
             : [];
 
-        leagueHistory =
-          Array.isArray(data.leagueHistory)
-            ? data.leagueHistory
-            : [];
+        trophyCabinet=Array.isArray(data.trophyCabinet)?data.trophyCabinet:mergePublicLegacyTrophyRecords(data);
 
 
         if (
@@ -400,11 +406,22 @@ function loadCompetition() {
           error
         );
 
-        if (seasonInfo) {
+        const message =
+          "Unable to load competition data" +
+          (error?.code ? " (" + error.code + ")" : "") +
+          ". Please check the live Firebase connection and public read access.";
 
-          seasonInfo.innerHTML =
-            "<p>Unable to load competition data.</p>";
+        if (seasonInfo) {
+          seasonInfo.textContent = message;
         }
+
+        if (teamsList) teamsList.textContent = message;
+        if (fixturesList) fixturesList.textContent = message;
+        if (trophyCabinetContent) trophyCabinetContent.textContent = message;
+        if (leagueTable) {
+          leagueTable.innerHTML = '<tr><td colspan="10">' + escapeHTML(message) + '</td></tr>';
+        }
+        if (registrationMessage) registrationMessage.textContent = message;
       }
     );
 
@@ -547,18 +564,23 @@ function renderTeams() {
   teamsList.innerHTML =
     teams
       .map(
-        (team, index) => `
-          <div class="team-card">
+        (team, index) => {
+          const playerName =
+            team?.playerName ||
+            team?.player ||
+            "";
 
-            <strong>
-              ${index + 1}.
-              ${escapeHTML(
-                getTeamName(team)
-              )}
-            </strong>
-
-          </div>
-        `
+          return `
+            <div class="team-card public-team-card">
+              <strong>
+                ${index + 1}. ${escapeHTML(getTeamName(team))}
+              </strong>
+              <span class="public-player-name">
+                ${escapeHTML(playerName)}
+              </span>
+            </div>
+          `;
+        }
       )
       .join("");
 }
@@ -2510,89 +2532,12 @@ if (registrationForm) {
 }
 
 
-// =========================================================
-// ADMIN-UPLOADED LEAGUE WINNERS & ALL-TIME TITLE RECORD
-// Only the champion and season/year are displayed.
-// =========================================================
-
-function renderLeagueHistory() {
-  if (!leagueHistoryContent) return;
-
-  const records = Array.isArray(leagueHistory)
-    ? [...leagueHistory].filter(record =>
-        String(record?.champion || "").trim() &&
-        String(record?.seasonName || "").trim()
-      )
-    : [];
-
-  records.sort((a, b) =>
-    Number(b.completedAt || 0) - Number(a.completedAt || 0)
-  );
-
-  if (!records.length) {
-    leagueHistoryContent.innerHTML =
-      "<p>No league winners have been uploaded yet.</p>";
-    return;
-  }
-
-  const titleCounts = {};
-
-  records.forEach(record => {
-    const champion = String(record.champion || "").trim();
-    const key = champion.toLowerCase();
-
-    if (!titleCounts[key]) {
-      titleCounts[key] = { team: champion, titles: 0 };
-    }
-
-    titleCounts[key].titles++;
-  });
-
-  const titleRows = Object.values(titleCounts)
-    .sort((a, b) =>
-      b.titles - a.titles || a.team.localeCompare(b.team)
-    )
-    .map((item, index) => `
-      <tr>
-        <td>${index + 1}</td>
-        <td>${escapeHTML(item.team)}</td>
-        <td><strong>${item.titles}</strong></td>
-      </tr>
-    `).join("");
-
-  const seasonCards = records.map(record => `
-    <article class="league-history-card">
-      <div class="league-history-season">
-        <strong>${escapeHTML(record.seasonName)}</strong>
-      </div>
-      <div class="league-history-podium">
-        <div class="history-champion">
-          <span>🏆 League Winner</span>
-          <strong>${escapeHTML(record.champion)}</strong>
-        </div>
-      </div>
-    </article>
-  `).join("");
-
-  leagueHistoryContent.innerHTML = `
-    <div class="league-title-record">
-      <h3>🏆 All-Time League Titles</h3>
-      <div class="table-wrapper">
-        <table>
-          <thead>
-            <tr><th>Pos</th><th>Team</th><th>Titles</th></tr>
-          </thead>
-          <tbody>${titleRows}</tbody>
-        </table>
-      </div>
-    </div>
-    <div class="league-season-records">
-      <h3>📜 League Winners by Season</h3>
-      ${seasonCards}
-    </div>
-  `;
+function renderTrophyCabinet(){
+ if(!trophyCabinetContent)return;
+ const rows=[...trophyCabinet].filter(r=>publicCabinetTeam(r)).sort((a,b)=>publicCabinetCount(b)-publicCabinetCount(a)||publicCabinetTeam(a).localeCompare(publicCabinetTeam(b)));
+ if(!rows.length){trophyCabinetContent.innerHTML="<p>No trophies have been recorded yet.</p>";return;}
+ trophyCabinetContent.innerHTML=`<div class="table-wrapper"><table class="trophy-record-table"><thead><tr><th>Team Name</th><th>Total Trophies</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escapeHTML(publicCabinetTeam(r))}</td><td><strong>🏆 ${publicCabinetCount(r)}</strong></td></tr>`).join("")}</tbody></table></div>`;
 }
-
 
 // =========================================================
 // RENDER EVERYTHING
@@ -2604,7 +2549,7 @@ function renderEverything() {
 
   renderWinnerCelebration();
 
-  renderLeagueHistory();
+  renderTrophyCabinet();
 
   renderTeams();
 
@@ -2625,49 +2570,26 @@ function renderEverything() {
   const championsBracketTop =
     document.getElementById("championsBracketTop");
 
-  const championsNav =
-    document.querySelector(
-      'a[href="#champions"]'
-    );
-
-
   const championsActive =
     season.format === "champions";
 
+  const knockoutIsCurrent =
+    championsActive &&
+    season.started === true &&
+    season.phase === "knockout";
 
   if (championsSection) {
-
-    championsSection.style.display =
-      championsActive
-        ? ""
-        : "none";
+    championsSection.style.display = "none";
   }
 
   if (championsBracketTop) {
-
     championsBracketTop.style.display =
-      championsActive
-        ? ""
-        : "none";
+      knockoutIsCurrent ? "" : "none";
   }
 
-
-  if (championsNav) {
-
-    championsNav.style.display =
-      championsActive
-        ? ""
-        : "none";
-  }
-
-
+  // Keep the league/group standings visible below the knockout bracket.
   if (leagueTableDropdown) {
-
-    leagueTableDropdown.open =
-      !(
-        season.format === "champions" &&
-        season.phase === "knockout"
-      );
+    leagueTableDropdown.open = true;
   }
 
   if (championsActive) {
@@ -2687,25 +2609,32 @@ function renderEverything() {
 // FIREBASE READY
 // =========================================================
 
+let firebaseReadyChecks = 0;
+
 function startPublicApp() {
 
-  if (
-    !window.firebaseReady ||
-    !window.db
-  ) {
+  if (!window.firebaseReady || !window.db) {
+    firebaseReadyChecks++;
 
-    setTimeout(
-      startPublicApp,
-      200
-    );
+    if (firebaseReadyChecks >= 75) {
+      const message = "Firebase did not initialize. Please refresh the page and check the live Firebase connection.";
+      if (seasonInfo) seasonInfo.textContent = message;
+      if (teamsList) teamsList.textContent = message;
+      if (fixturesList) fixturesList.textContent = message;
+      if (trophyCabinetContent) trophyCabinetContent.textContent = message;
+      if (leagueTable) {
+        leagueTable.innerHTML = '<tr><td colspan="10">' + escapeHTML(message) + '</td></tr>';
+      }
+      if (registrationMessage) registrationMessage.textContent = message;
+      return;
+    }
 
+    setTimeout(startPublicApp, 200);
     return;
   }
 
-
   loadCompetition();
 }
-
 
 startPublicApp(); 
 
