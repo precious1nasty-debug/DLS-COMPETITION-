@@ -80,7 +80,7 @@ let champions = {
   thirdPlace: ""
 };
 
-let leagueHistory = [];
+let trophyCabinet = [];
 
 let competitionUnsubscribe = null;
 let registrationUnsubscribe = null;
@@ -220,23 +220,14 @@ const logoutButton =
 const seasonControlMessage =
   document.getElementById("seasonControlMessage");
 
-const leagueTitleSeasonInput =
-  document.getElementById("leagueTitleSeason");
 
-const leagueTitleChampionInput =
-  document.getElementById("leagueTitleChampion");
-
-const saveLeagueTitleButton =
-  document.getElementById("saveLeagueTitleButton");
-
-const leagueTitleMessage =
-  document.getElementById("leagueTitleMessage");
-
-const adminLeagueTitleList =
-  document.getElementById("adminLeagueTitleList");
+const trophyTeamNameInput = document.getElementById("trophyTeamName");
+const addTrophyButton = document.getElementById("addTrophyButton");
+const trophyCabinetMessage = document.getElementById("trophyCabinetMessage");
+const adminTrophyCabinetList = document.getElementById("adminTrophyCabinetList");
 
 // =========================================================
-// ADMIN NAVIGATION
+// ADMIN NAVIGATION — restored from the known-working baseline
 // =========================================================
 
 const adminNavButtons =
@@ -246,193 +237,215 @@ const adminPageSections =
   document.querySelectorAll(".admin-page-section");
 
 function showAdminPage(page) {
-
   adminPageSections.forEach(function(section) {
-
-    const sectionPage =
-      section.dataset.adminPageSection;
-
     section.style.display =
-      sectionPage === page
-        ? ""
-        : "none";
+      section.dataset.adminPageSection === page ? "" : "none";
   });
 
   adminNavButtons.forEach(function(button) {
-
-    const buttonPage =
-      button.dataset.adminPage;
-
     button.classList.toggle(
       "active",
-      buttonPage === page
+      button.dataset.adminPage === page
     );
   });
 }
 
 adminNavButtons.forEach(function(button) {
-
-  button.addEventListener(
-    "click",
-    function() {
-
-      showAdminPage(
-        button.dataset.adminPage
-      );
-
-      window.scrollTo({
-        top: 0,
-        behavior: "smooth"
-      });
-    }
-  );
+  button.addEventListener("click", function() {
+    showAdminPage(button.dataset.adminPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
 });
 
 showAdminPage("registrations");
 
 
+// Required HTML escaping helper used throughout admin rendering.
 function escapeHTML(value) {
   const div = document.createElement("div");
   div.textContent = String(value ?? "");
   return div.innerHTML;
 }
 
-function renderLeagueTitleHistoryAdmin() {
-  if (!adminLeagueTitleList) return;
 
-  const records = Array.isArray(leagueHistory)
-    ? [...leagueHistory].filter(record =>
-        String(record?.champion || "").trim() &&
-        String(record?.seasonName || "").trim()
-      )
-    : [];
-
-  records.sort((a, b) =>
-    Number(b.completedAt || 0) - Number(a.completedAt || 0)
-  );
-
-  if (!records.length) {
-    adminLeagueTitleList.innerHTML =
-      "<p>No league winners uploaded yet.</p>";
-    return;
-  }
-
-  adminLeagueTitleList.innerHTML = records.map(record => `
-    <div class="league-title-admin-record">
-      <strong>${escapeHTML(record.seasonName)}</strong>
-      <span>🏆 ${escapeHTML(record.champion)}</span>
-      <button
-        type="button"
-        data-delete-league-title="${escapeHTML(record.id)}"
-      >Delete</button>
-    </div>
-  `).join("");
+function getCabinetTeam(record) {
+  return String(record?.teamName || record?.champion || "").trim();
 }
+function getCabinetCount(record) {
+  const value = Number(record?.trophies);
+  return Number.isInteger(value) && value >= 0 ? value : (record?.champion ? 1 : 0);
+}
+function mergeLegacyTrophyRecords(data) {
+  const totals = new Map();
+  for (const record of [
+    ...(Array.isArray(data?.leagueHistory) ? data.leagueHistory : []),
+    ...(Array.isArray(data?.championsHistory) ? data.championsHistory : [])
+  ]) {
+    const teamName = getCabinetTeam(record);
+    if (!teamName) continue;
+    const key = teamName.toLocaleLowerCase();
+    const previous = totals.get(key);
+    totals.set(key, {
+      id: previous?.id || "cabinet-" + key.replace(/[^a-z0-9]+/g, "-"),
+      teamName: previous?.teamName || teamName,
+      trophies: (previous?.trophies || 0) + getCabinetCount(record)
+    });
+  }
+  return [...totals.values()];
+}
+function renderAdminTrophyCabinet() {
+  if (!adminTrophyCabinetList) return;
+  const rows = [...trophyCabinet].sort((a, b) =>
+    getCabinetCount(b) - getCabinetCount(a) ||
+    getCabinetTeam(a).localeCompare(getCabinetTeam(b))
+  );
+  if (!rows.length) {
+    adminTrophyCabinetList.innerHTML = "<p>No trophy records yet.</p>";
+    return;
+  }
+  adminTrophyCabinetList.innerHTML = `
+    <table class="trophy-record-table">
+      <thead><tr><th>Team Name</th><th>Total Trophies</th><th>Action</th></tr></thead>
+      <tbody>${rows.map(record => `
+        <tr>
+          <td>${escapeHTML(getCabinetTeam(record))}</td>
+          <td><strong>🏆 ${getCabinetCount(record)}</strong></td>
+          <td>
+            <button type="button" class="increase-team-trophy-button" data-increase-team-trophy="${escapeHTML(record.id)}">➕ Increase +1 Trophy</button>
+            <button type="button" class="rename-team-trophy-button" data-rename-team-trophy="${escapeHTML(record.id)}">✏️ Edit Name</button>
+          </td>
+        </tr>
+      `).join("")}</tbody>
+    </table>`;
+}
+async function increaseOneTrophy(recordId) {
+  const existing = trophyCabinet.find(record => String(record.id) === String(recordId));
+  if (!existing) {
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "Team record not found. Refresh and try again.";
+    return;
+  }
+  const teamName = getCabinetTeam(existing);
+  const count = getCabinetCount(existing);
+  if (!window.confirm("Are you sure you want to add 1 trophy to " + teamName + "? Their total will increase from " + count + " to " + (count + 1) + ". This cannot be undone.")) return;
 
-async function saveLeagueTitleRecord() {
-  const seasonName = String(leagueTitleSeasonInput?.value || "").trim();
-  const champion = String(leagueTitleChampionInput?.value || "").trim();
+  const nextCabinet = trophyCabinet.map(record =>
+    String(record.id) === String(recordId)
+      ? { ...record, trophies: count + 1, updatedAt: Date.now() }
+      : record
+  );
 
-  if (!seasonName || !champion) {
-    if (leagueTitleMessage) {
-      leagueTitleMessage.textContent =
-        "Enter both the season/year and winning team.";
-    }
+  if (adminTrophyCabinetList) {
+    adminTrophyCabinetList.querySelectorAll("button").forEach(button => button.disabled = true);
+  }
+  try {
+    await setDoc(doc(window.db, "competition", "main"), { trophyCabinet: nextCabinet }, { merge: true });
+    trophyCabinet = nextCabinet;
+    renderAdminTrophyCabinet();
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "✅ One trophy added to " + teamName + ".";
+  } catch (error) {
+    console.error("Trophy Cabinet increment failed:", error);
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "❌ Could not add trophy: " + (error?.message || "Unknown error.");
+    renderAdminTrophyCabinet();
+  }
+}
+async function renameCabinetTeam(recordId) {
+  const existing = trophyCabinet.find(record => String(record.id) === String(recordId));
+  if (!existing) {
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "Team record not found. Refresh and try again.";
     return;
   }
 
-  const duplicate = leagueHistory.some(record =>
-    String(record?.seasonName || "").trim().toLowerCase() ===
-    seasonName.toLowerCase()
-  );
+  const oldName = getCabinetTeam(existing);
+  const enteredName = window.prompt("Enter the new name for " + oldName + ":", oldName);
+  if (enteredName === null) return;
 
+  const newName = enteredName.trim().replace(/\\s+/g, " ");
+  if (!newName) {
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "Team name cannot be empty.";
+    return;
+  }
+  if (newName === oldName) return;
+
+  const duplicate = trophyCabinet.find(record =>
+    String(record.id) !== String(recordId) &&
+    getCabinetTeam(record).toLocaleLowerCase() === newName.toLocaleLowerCase()
+  );
   if (duplicate) {
-    if (leagueTitleMessage) {
-      leagueTitleMessage.textContent =
-        "A winner is already recorded for this season/year. Delete that record first if you need to replace it.";
-    }
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "Another team already uses that name. Choose a different name.";
     return;
   }
+  if (!window.confirm("Change the team name from " + oldName + " to " + newName + "? Its trophy total will remain unchanged.")) return;
 
-  const nextHistory = [
-    ...leagueHistory,
-    {
-      id: "league-title-" + Date.now(),
-      seasonName,
-      champion,
-      completedAt: Date.now()
-    }
-  ];
-
-  try {
-    await setDoc(
-      doc(window.db, "competition", "main"),
-      { leagueHistory: nextHistory },
-      { merge: true }
-    );
-
-    leagueHistory = nextHistory;
-    leagueTitleSeasonInput.value = "";
-    leagueTitleChampionInput.value = "";
-    renderLeagueTitleHistoryAdmin();
-
-    if (leagueTitleMessage) {
-      leagueTitleMessage.textContent =
-        "✅ League winner saved and published.";
-    }
-  } catch (error) {
-    console.error("League title save failed:", error);
-    if (leagueTitleMessage) {
-      leagueTitleMessage.textContent =
-        "❌ Could not save league winner: " +
-        (error?.message || "Unknown error.");
-    }
-  }
-}
-
-async function deleteLeagueTitleRecord(recordId) {
-  if (!recordId || !confirm("Delete this league winner record?")) return;
-
-  const nextHistory = leagueHistory.filter(record =>
-    String(record?.id || "") !== String(recordId)
+  const nextCabinet = trophyCabinet.map(record =>
+    String(record.id) === String(recordId)
+      ? { ...record, teamName: newName, updatedAt: Date.now() }
+      : record
   );
 
+  if (adminTrophyCabinetList) {
+    adminTrophyCabinetList.querySelectorAll("button").forEach(button => button.disabled = true);
+  }
   try {
-    await setDoc(
-      doc(window.db, "competition", "main"),
-      { leagueHistory: nextHistory },
-      { merge: true }
-    );
-
-    leagueHistory = nextHistory;
-    renderLeagueTitleHistoryAdmin();
-
-    if (leagueTitleMessage) {
-      leagueTitleMessage.textContent =
-        "League winner record deleted.";
-    }
+    await setDoc(doc(window.db, "competition", "main"), { trophyCabinet: nextCabinet }, { merge: true });
+    trophyCabinet = nextCabinet;
+    renderAdminTrophyCabinet();
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "✅ Team name changed. Its trophy total was preserved.";
   } catch (error) {
-    console.error("League title delete failed:", error);
-    if (leagueTitleMessage) {
-      leagueTitleMessage.textContent =
-        "❌ Could not delete the record: " +
-        (error?.message || "Unknown error.");
-    }
+    console.error("Trophy Cabinet rename failed:", error);
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "❌ Could not change team name: " + (error?.message || "Unknown error.");
+    renderAdminTrophyCabinet();
   }
 }
 
-if (saveLeagueTitleButton) {
-  saveLeagueTitleButton.addEventListener("click", saveLeagueTitleRecord);
-}
-
-if (adminLeagueTitleList) {
-  adminLeagueTitleList.addEventListener("click", function(event) {
-    const button = event.target.closest("[data-delete-league-title]");
-    if (button) {
-      deleteLeagueTitleRecord(button.dataset.deleteLeagueTitle);
+if (adminTrophyCabinetList) {
+  adminTrophyCabinetList.addEventListener("click", function(event) {
+    const renameButton = event.target.closest("[data-rename-team-trophy]");
+    if (renameButton) {
+      renameCabinetTeam(renameButton.dataset.renameTeamTrophy);
+      return;
     }
+    const increaseButton = event.target.closest("[data-increase-team-trophy]");
+    if (!increaseButton) return;
+    increaseOneTrophy(increaseButton.dataset.increaseTeamTrophy);
   });
 }
+async function addOneTrophy() {
+  const teamName = String(trophyTeamNameInput?.value || "").trim();
+  if (!teamName) {
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "Enter a team name first.";
+    return;
+  }
+  const existing = trophyCabinet.find(record =>
+    getCabinetTeam(record).toLocaleLowerCase() === teamName.toLocaleLowerCase()
+  );
+  if (existing) {
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "This team is already in the Trophy Cabinet. Use its Increase +1 Trophy button below.";
+    return;
+  }
+  if (!window.confirm("Are you sure you want to add " + teamName + " with 1 trophy? This cannot be undone.")) return;
+
+  const nextCabinet = [...trophyCabinet, {
+    id: "cabinet-" + Date.now() + "-" + Math.random().toString(36).slice(2, 8),
+    teamName,
+    trophies: 1,
+    updatedAt: Date.now()
+  }];
+
+  if (addTrophyButton) addTrophyButton.disabled = true;
+  try {
+    await setDoc(doc(window.db, "competition", "main"), { trophyCabinet: nextCabinet }, { merge: true });
+    trophyCabinet = nextCabinet;
+    if (trophyTeamNameInput) trophyTeamNameInput.value = "";
+    renderAdminTrophyCabinet();
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "✅ " + teamName + " added with 1 trophy. Use the button beside the team to increase its total.";
+  } catch (error) {
+    console.error("Trophy Cabinet update failed:", error);
+    if (trophyCabinetMessage) trophyCabinetMessage.textContent = "❌ Could not add team: " + (error?.message || "Unknown error.");
+  } finally {
+    if (addTrophyButton) addTrophyButton.disabled = false;
+  }
+}
+if (addTrophyButton) addTrophyButton.addEventListener("click", addOneTrophy);
 
 function normalizeTeamName(name) {
   return String(name || "")
@@ -592,9 +605,9 @@ function normalizeCompetitionData(data) {
     ...(data?.champions || {})
   };
 
-  leagueHistory = Array.isArray(data?.leagueHistory)
-    ? data.leagueHistory
-    : [];
+  trophyCabinet = Array.isArray(data?.trophyCabinet)
+    ? data.trophyCabinet
+    : mergeLegacyTrophyRecords(data);
 }
 
 async function loadCompetition() {
@@ -620,10 +633,10 @@ async function loadCompetition() {
       season = createDefaultSeason();
       knockout = createDefaultKnockout();
       champions = createDefaultChampions();
-      leagueHistory = [];
+      trophyCabinet = [];
     }
 
-    renderLeagueTitleHistoryAdmin();
+    renderAdminTrophyCabinet();
 
     if (typeof renderAll === "function") {
       renderAll();
@@ -660,7 +673,7 @@ async function saveCompetition() {
         fixtures,
         knockout,
         champions,
-        leagueHistory
+        trophyCabinet
       },
       {
         merge: true
@@ -9490,7 +9503,7 @@ async function clearCompetition() {
       "• Results\n" +
       "• Champions League knockout stages\n" +
       "• Current fixtures, results and season settings\n\n" +
-      "🏆 Completed League winner and title records will be preserved.\n\n" +
+      "🏆 League and Champions League winner records will be preserved.\n\n" +
       "✅ Approved teams will NOT be deleted.\n\n" +
       "This action cannot be undone."
     );
