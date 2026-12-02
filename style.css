@@ -4157,3 +4157,310 @@ table tr.qualification-team strong {
   grid-template-columns: minmax(0, 1fr);
   max-width: 520px;
 }
+
+
+/* Simple team trophy records */
+.trophy-record-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.trophy-record-table th,
+.trophy-record-table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid #e1e5eb;
+}
+.trophy-record-table th {
+  background: #f3f5f8;
+}
+.trophy-record-table td:last-child {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+
+/* Combined Trophy Cabinet */
+.trophy-record-table{width:100%;border-collapse:collapse}.trophy-record-table th,.trophy-record-table td{padding:12px 14px;text-align:left;border-bottom:1px solid #e1e5eb}.trophy-record-table th{background:#f3f5f8}.trophy-record-table td:last-child{font-weight:800;white-space:nowrap}
+
+
+/* =========================================================
+   PUBLIC SITE — MATCH THE ADMIN MOBILE-APP DESIGN
+   Visual-only styling. Competition logic and Firebase data
+   are intentionally unchanged.
+========================================================= */
+.site-header {
+  background: linear-gradient(135deg, #101b35 0%, #173b83 100%);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 5px 16px rgba(16,24,40,.16);
+}
+.site-header .header-inner {
+  width: min(1200px, 100%);
+  padding: 12px 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 9px;
+}
+.site-header .header-inner h1 {
+  text-align: center;
+  font-size: clamp(20px, 4.8vw, 27px);
+  line-height: 1.2;
+  margin: 0;
+}
+.site-header nav {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 5px;
+  border: 1px solid rgba(214,222,237,.22);
+  border-radius: 14px;
+  background: rgba(8,18,43,.72);
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.site-header nav::-webkit-scrollbar {
+  display: none;
+}
+.site-header nav a {
+  flex: 0 0 auto;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 12px;
+  border-radius: 10px;
+  color: #e7edff;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.site-header nav a:hover,
+.site-header nav a:focus-visible,
+.site-header nav a[aria-current="page"] {
+  background: #2459dc;
+  color: #fff;
+  outline: none;
+}
+body {
+  overflow-x: hidden;
+}
+main {
+  width: 100%;
+  min-width: 0;
+}
+.section {
+  width: 100%;
+  max-width: 1200px;
+  padding: 22px 14px;
+  scroll-margin-top: 125px;
+}
+.section-card {
+  min-width: 0;
+  padding: 18px;
+  margin-bottom: 14px;
+  border: 1px solid #d9e1ef;
+  border-radius: 16px;
+  box-shadow: 0 4px 14px rgba(16,24,40,.06);
+}
+.section h2,
+.section-card h2 {
+  font-size: clamp(20px, 4.8vw, 27px);
+  line-height: 1.25;
+}
+.hero {
+  padding: 34px 16px;
+}
+.hero h2 {
+  font-size: clamp(25px, 6vw, 36px);
+}
+.hero p {
+  font-size: 15px;
+}
+.teams-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+}
+.table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+table {
+  max-width: 100%;
+}
+#trophy-cabinet .section-card,
+#trophyCabinetContent {
+  min-width: 0;
+  max-width: 100%;
+}
+.trophy-record-table {
+  width: 100%;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.trophy-record-table th,
+.trophy-record-table td {
+  padding: 10px 7px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+input, select, button {
+  max-width: 100%;
+}
+footer {
+  padding: 18px 12px;
+}
+@media (max-width: 650px) {
+  .site-header .header-inner {
+    padding: 10px 9px 8px;
+    gap: 7px;
+  }
+  .site-header .header-inner h1 {
+    font-size: 21px;
+  }
+  .site-header nav {
+    gap: 3px;
+    padding: 4px;
+    border-radius: 12px;
+  }
+  .site-header nav a {
+    min-height: 38px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .section {
+    padding: 15px 10px;
+    scroll-margin-top: 112px;
+  }
+  .section-card {
+    padding: 14px;
+    border-radius: 14px;
+  }
+  .section h2,
+  .section-card h2 {
+    font-size: 21px;
+    margin-top: 0;
+  }
+  .hero {
+    padding: 26px 12px;
+  }
+  .hero h2 {
+    font-size: 26px;
+  }
+  .hero p {
+    font-size: 14px;
+  }
+  .teams-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .trophy-record-table {
+    font-size: 13px;
+  }
+  .trophy-record-table th,
+  .trophy-record-table td {
+    padding: 8px 5px;
+  }
+  .league-table-dropdown,
+  .champions-bracket-top,
+  .champions-section,
+  #trophy-cabinet {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .champions-bracket-top,
+  .champions-section {
+    overflow-x: hidden;
+  }
+}
+
+
+/* Public Teams page: show team and registered player clearly. */
+.public-team-card{display:flex;flex-direction:column;gap:6px;min-width:0;}
+.public-player-name{display:block;color:#64748b;font-size:13px;font-weight:600;overflow-wrap:anywhere;}
+
+
+/* =========================================================
+   MOBILE NAVIGATION + TROPHY CABINET FIT
+   Keep all five public tabs visible without horizontal swipe.
+========================================================= */
+.site-header nav {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 3px;
+  overflow: visible;
+  min-width: 0;
+}
+.site-header nav a {
+  min-width: 0;
+  flex: initial;
+  padding: 7px 2px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  line-height: 1.15;
+}
+.trophy-record-table {
+  width: 100%;
+  min-width: 0 !important;
+  table-layout: fixed;
+}
+.trophy-record-table th:first-child,
+.trophy-record-table td:first-child {
+  width: 78%;
+}
+.trophy-record-table th:last-child,
+.trophy-record-table td:last-child {
+  width: 22%;
+  text-align: center;
+}
+.trophy-record-table th,
+.trophy-record-table td {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+@media (max-width: 650px) {
+  .site-header nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+    padding: 3px;
+  }
+  .site-header nav a {
+    min-height: 42px;
+    padding: 6px 1px;
+    font-size: clamp(8px, 2.35vw, 10px);
+    letter-spacing: -0.2px;
+  }
+  .trophy-record-table {
+    font-size: 12px;
+  }
+  .trophy-record-table th,
+  .trophy-record-table td {
+    padding: 8px 4px;
+  }
+}
+
+
+/* Trophy counts: keep the numbers readable on the cabinet. */
+#trophy-cabinet .trophy-record-table td:last-child {
+  color: #172033 !important;
+}
+
+/* Make the Total Trophies column heading readable on the cabinet. */
+#trophy-cabinet .trophy-record-table th:last-child {
+  color: #172033 !important;
+}
