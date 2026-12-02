@@ -1,396 +1,60 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
   <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
-
-  <meta
-    name="description"
-    content="DLS Competition - League and Champions League"
-  >
-
-  <title>DLS COMPETITION</title>
-
-  <link
-    rel="stylesheet"
-    href="style.css?v=20261202-1"
-  >
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="DLS Competition home, standings and knockout phase">
+  <title>DLS COMPETITION - Home</title>
+  <link rel="stylesheet" href="style.css?v=20261202-10">
 </head>
-
-
 <body>
-
-
-<!-- =====================================================
-     HEADER
-===================================================== -->
-
 <header class="site-header">
-
   <div class="header-inner">
-
     <h1>⚽ DLS COMPETITION</h1>
-
-    <nav>
-
-      <a href="#home">
-        Home
-      </a>
-
-      <a href="#teams">
-        Teams
-      </a>
-
-      <a id="fixturesPageLink" href="fixtures.html">
-        Fixtures
-      </a>
-
-      <a href="#table">
-        Table
-      </a>
-
-      <a href="#league-history">
-        League Winners
-      </a>
-
-      <a href="#champions">
-        Champions
-      </a>
-
-      <a href="register.html">
-        Register
-      </a>
-
+    <nav aria-label="Public navigation">
+      <a href="index.html" data-page="home" aria-current="page">HOME</a>
+      <a href="teams.html" data-page="teams">TEAMS</a>
+      <a href="fixtures.html" data-page="fixtures">FIXT</a>
+      <a href="trophies.html" data-page="trophies">TROPHIES CABINET</a>
+      <a href="register.html" data-page="register">REGISTRATION</a>
     </nav>
-
   </div>
-
 </header>
-
-
-<!-- =====================================================
-     HOME
-===================================================== -->
-
 <main id="home">
-
-
-
-
-<!-- =====================================================
-     SEASON INFORMATION
-===================================================== -->
-
   <section class="section">
-
     <div class="section-card">
-
-      <h2>
-        Current Season
-      </h2>
-
-      <div id="seasonInfo">
-
-        Loading season...
-
-      </div>
-
-      <div
-        id="winnerCelebration"
-        class="winner-celebration"
-        style="display:none;"
-      ></div>
-
+      <h2>Current Competition</h2>
+      <div id="seasonInfo">Loading competition...</div>
     </div>
-
+    <div id="winnerCelebration" class="winner-celebration" style="display:none;"></div>
   </section>
 
-
-
-
-
-  <!-- =====================================================
-       KNOCKOUT STAGE
-  ===================================================== -->
-
-  <section
-    id="championsBracketTop"
-    class="section champions-bracket-top"
-  >
-
+  <section id="championsBracketTop" class="section champions-bracket-top" style="display:none;">
     <div id="championsBracket">
-
-      <h3 class="dls-knockout-title">DLS KNOCKOUT STAGE</h3>
-
-      <div
-        id="championsBracketContent"
-        class="bracket-container"
-      >
-
-        Knockout stage will appear here
-        after the draw.
-
-      </div>
-
+      <h2 class="dls-knockout-title">KNOCKOUT PHASE</h2>
+      <div id="championsBracketContent" class="bracket-container">Knockout phase will appear here when the competition reaches this stage.</div>
     </div>
-
   </section>
 
-
-
-
-
-<!-- =====================================================
-     QUALIFICATION
-===================================================== -->
-
-  <div
-    id="championsQualification"
-    class="section-card"
-  >
-
-    <details
-      id="championsQualificationDropdown"
-      class="league-table-dropdown"
-    >
-
-      <summary>
-        Qualification
-      </summary>
-
-      <div
-        id="championsQualificationList"
-      ></div>
-
-    </details>
-
-  </div>
-
-
-
-<!-- =====================================================
-     LEAGUE TABLE
-===================================================== -->
-
-  <section
-    id="table"
-    class="section"
-  >
-
-    <details
-      id="leagueTableDropdown"
-      class="league-table-dropdown"
-    >
-
-      <summary id="tableTitle">
-        League Table
-      </summary>
-
-      <div
-        id="qualificationLegend"
-        class="qualification-legend"
-      ></div>
-
+  <section id="table" class="section">
+    <div class="section-card">
+      <h2 id="tableTitle">League Table</h2>
+      <div id="qualificationLegend" class="qualification-legend"></div>
       <div class="table-wrapper">
-
         <table>
-
-          <thead>
-
-            <tr>
-
-              <th>Pos</th>
-              <th>Team</th>
-              <th>P</th>
-              <th>W</th>
-              <th>D</th>
-              <th>L</th>
-              <th>GF</th>
-              <th>GA</th>
-              <th>GD</th>
-              <th>Pts</th>
-
-            </tr>
-
-          </thead>
-
+          <thead><tr>
+            <th>Pos</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th>
+          </tr></thead>
           <tbody id="leagueTable">
-
-            <tr>
-
-              <td colspan="10">
-                Loading table...
-              </td>
-
-            </tr>
-
+            <tr><td colspan="10">Loading table...</td></tr>
           </tbody>
-
         </table>
-
-      </div>
-
-    </details>
-
-  </section>
-
-
-
-
-
-
-
-  <section class="hero">
-
-    <h2>
-      ⚽ DLS COMPETITION
-    </h2>
-
-    <p>
-      Follow the competition, fixtures,
-      results and standings.
-    </p>
-
-  </section>
-
-
-<!-- =====================================================
-     TEAMS
-===================================================== -->
-
-  <section
-    id="teams"
-    class="section"
-  >
-
-    <h2>
-      Teams
-    </h2>
-
-    <div
-      id="teamsList"
-      class="teams-grid"
-    >
-
-      Loading teams...
-
-    </div>
-
-  </section>
-
-
-<!-- =====================================================
-     CHAMPIONS LEAGUE
-===================================================== -->
-
-  <section
-    id="champions"
-    class="section champions-section"
-  >
-
-    <div class="section-card">
-
-      <h2>
-        🏆 Champions League
-      </h2>
-
-      <div
-        id="championsStatus"
-        class="champions-status"
-      >
-        Loading Champions League...
-      </div>
-
-    </div>
-
-
-    <!-- QUALIFICATION -->
-
-
-
-
-    <!-- PODIUM -->
-
-    <div
-      id="championsPodium"
-      class="section-card"
-    >
-
-      <h3>
-        🏆 Final Results
-      </h3>
-
-      <div
-        id="championsPodiumContent"
-        class="podium"
-      >
-
-        Results will appear here.
-
-      </div>
-
-    </div>
-
-  </section>
-
-
-  <!-- =====================================================
-       LEAGUE WINNER & TITLE HISTORY
-  ====================================================== -->
-  <section id="league-history" class="section">
-    <div class="section-card">
-      <h2>🏆 League Winner / Title Record</h2>
-      <p>Admin-uploaded league champions and all-time title totals.</p>
-      <div id="leagueHistoryContent">
-        Loading league history...
       </div>
     </div>
   </section>
-
-
 </main>
-
-
-<!-- =====================================================
-     FOOTER
-===================================================== -->
-
-<footer>
-
-  <p>
-    © DLS COMPETITION
-  </p>
-
-</footer>
-
-
-<!-- =====================================================
-     FIREBASE
-===================================================== -->
-
-<script
-  type="module"
-  src="firebase.js"
-></script>
-
-
-<!-- =====================================================
-     PUBLIC SCRIPT
-===================================================== -->
-
-<script
-  type="module"
-  src="script.js?v=9"
-></script>
-
-
+<footer><p>© DLS COMPETITION</p></footer>
+<script type="module" src="firebase.js"></script>
+<script type="module" src="script.js?v=17"></script>
 </body>
-
 </html>
