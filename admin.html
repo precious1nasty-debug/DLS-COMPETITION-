@@ -10,7 +10,7 @@
 
   <title>DLS Competition Admin</title>
 
-  <link rel="stylesheet" href="admin.css?v=20261202-1">
+  <link rel="stylesheet" href="admin.css?v=20261202-9">
 </head>
 
 <body>
@@ -75,19 +75,19 @@
   <nav id="adminNavigation" class="admin-navigation" aria-label="Admin navigation">
 
     <button type="button" class="admin-nav-button active" data-admin-page="registrations">
-      👥 Registrations & Teams
+      👥 Teams
     </button>
 
     <button type="button" class="admin-nav-button" data-admin-page="season">
-      ⚙️ Season & Competition
+      ⚽ Season
     </button>
 
     <button type="button" class="admin-nav-button" data-admin-page="results">
-      📊 Table, Fixtures & Results
+      📊 Fixtures
     </button>
 
     <button type="button" class="admin-nav-button" data-admin-page="league-titles">
-      🏆 League Winners
+      🏆 Trophies
     </button>
 
   </nav>
@@ -507,44 +507,15 @@
   </section>
 
 
-  <!-- ===================================================
-       LEAGUE WINNER / TITLE RECORDS
-  ==================================================== -->
-
   <section class="admin-section admin-page-section" data-admin-page-section="league-titles">
-
-    <h2>🏆 League Winner / Title Record</h2>
-    <p>Only the league champion is recorded. These records remain when a new season starts.</p>
-
-    <label for="leagueTitleSeason">Season / Year</label>
-    <input
-      type="text"
-      id="leagueTitleSeason"
-      placeholder="e.g. 2026 Season"
-      maxlength="60"
-      autocomplete="off"
-    >
-
-    <label for="leagueTitleChampion">Winning Team</label>
-    <input
-      type="text"
-      id="leagueTitleChampion"
-      placeholder="Enter the league champion"
-      maxlength="80"
-      autocomplete="off"
-    >
-
-    <button type="button" id="saveLeagueTitleButton">
-      💾 Save League Winner
-    </button>
-
-    <p id="leagueTitleMessage" role="status"></p>
-
-    <h3>Saved League Winners</h3>
-    <div id="adminLeagueTitleList">
-      <p>No league winners uploaded yet.</p>
-    </div>
-
+    <h2>🏆 Trophy Cabinet</h2>
+    <p>Add one trophy at a time. League and Champions League trophies are combined.</p>
+    <label for="trophyTeamName">Team Name</label>
+    <input type="text" id="trophyTeamName" placeholder="Enter team name" maxlength="80" autocomplete="off">
+    <button type="button" id="addTrophyButton">➕ Add 1 Trophy</button>
+    <p id="trophyCabinetMessage" role="status"></p>
+    <h3>Recorded Teams</h3>
+    <div id="adminTrophyCabinetList"><p>Loading Trophy Cabinet...</p></div>
   </section>
 
 
@@ -631,9 +602,10 @@
 
 <script
   type="module"
-  src="admin.js?v=20261202-1"
+  src="admin.js?v=20261202-10"
 ></script>
 
 </body>
 
 </html>
+<!-- Fresh GitHub Pages deployment trigger -->
