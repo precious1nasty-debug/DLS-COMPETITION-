@@ -22,6 +22,7 @@ import {
 import {
   getAuth,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
@@ -208,6 +209,13 @@ const championsPrizeEnabled =
 // LOGIN HANDLER IS ATTACHED EARLY SO DASHBOARD CODE CANNOT BLOCK IT.
 if (adminLoginButton) {
   adminLoginButton.addEventListener("click", handleAdminLogin);
+}
+
+const forgotPasswordButton =
+  document.getElementById("forgotPasswordButton");
+
+if (forgotPasswordButton) {
+  forgotPasswordButton.addEventListener("click", handleAdminPasswordReset);
 }
 
 
@@ -859,6 +867,57 @@ async function handleAdminLogin() {
 }
 
 window.handleAdminLogin = handleAdminLogin;
+
+async function handleAdminPasswordReset() {
+  if (!adminAuthReady || !window.auth) {
+    setAdminLoginMessage("⏳ Firebase Authentication is still loading. Try again shortly.");
+    return;
+  }
+
+  const email = String(adminEmail?.value || "").trim().toLowerCase();
+
+  if (!email) {
+    setAdminLoginMessage("⚠️ Enter your admin email address first.");
+    adminEmail?.focus();
+    return;
+  }
+
+  if (email !== ADMIN_EMAIL) {
+    setAdminLoginMessage("❌ Password reset is only available for the authorized admin email.");
+    return;
+  }
+
+  if (forgotPasswordButton) {
+    forgotPasswordButton.disabled = true;
+  }
+
+  setAdminLoginMessage("📨 Sending password-reset email...");
+
+  try {
+    await sendPasswordResetEmail(window.auth, email);
+    setAdminLoginMessage("✅ Password-reset email sent. Check your inbox and spam folder, then follow the link to choose a new password.");
+  } catch (error) {
+    console.error("Admin password reset failed:", error);
+    const code = error?.code || "";
+    let message = "❌ Could not send the reset email. " + (error?.message || "Please try again.");
+
+    if (code === "auth/user-not-found") {
+      message = "❌ No admin account was found for this email in the live Firebase project.";
+    } else if (code === "auth/invalid-email") {
+      message = "❌ Enter a valid admin email address.";
+    } else if (code === "auth/too-many-requests") {
+      message = "❌ Too many reset attempts. Please wait before trying again.";
+    } else if (code === "auth/network-request-failed") {
+      message = "❌ Network error. Check your internet connection and try again.";
+    }
+
+    setAdminLoginMessage(message);
+  } finally {
+    if (forgotPasswordButton) {
+      forgotPasswordButton.disabled = false;
+    }
+  }
+}
 
 
 function setupAuthentication() {
@@ -6622,7 +6681,7 @@ const awayName =
           <span class="fixture-score-separator">${fixture.voided === true ? "VOIDED" : "-"}</span>
           <input type="number" min="0" step="1" class="fixture-away-score" value="${score ? score.away : ""}" placeholder="0" aria-label="Away score" ${fixture.voided === true ? "disabled" : ""}>
           <strong class="fixture-away-team">${escapeHTML(awayName)}</strong>
-          ${fixture.voided === true ? '<strong>VOIDED</strong>' : `<button class="save-fixture-result" data-fixture-id="${escapeHTML(fixture.id)}">💾 Save</button><button class="void-fixture" data-fixture-id="${escapeHTML(fixture.id)}">Void Match</button>`}
+          ${fixture.voided === true ? `<strong>VOIDED</strong><button class="unvoid-fixture" data-fixture-id="${escapeHTML(fixture.id)}">↩️ Unvoid Match</button>` : `<button class="save-fixture-result" data-fixture-id="${escapeHTML(fixture.id)}">💾 Save</button><button class="void-fixture" data-fixture-id="${escapeHTML(fixture.id)}">Void Match</button>`}
         </div>
 `;
 
@@ -6644,6 +6703,26 @@ if (adminFixtureList) {
   adminFixtureList.addEventListener(
     "click",
     async function(event) {
+
+      const unvoidButton = event.target.closest(".unvoid-fixture");
+      if (unvoidButton) {
+        if (!canModifyCompetition()) return;
+        const id = unvoidButton.dataset.fixtureId;
+        const fixture = fixtures.find(item => String(item.id || "") === String(id || ""));
+        if (!fixture || fixture.voided !== true) return;
+        if (!window.confirm("Unvoid this fixture? It will return to the league as an unplayed match. You can enter its score again. Other fixtures will remain unchanged.")) return;
+        fixture.voided = false;
+        fixture.homeScore = null;
+        fixture.awayScore = null;
+        fixture.resultEntered = false;
+        fixture.updatedAt = Date.now();
+        if (!(await saveCompetition())) return;
+        renderTable();
+        renderFixtures();
+        updateSeasonControlState();
+        alert("Fixture unvoided. It is now available for a new result.");
+        return;
+      }
 
       const voidButton = event.target.closest(".void-fixture");
       if (voidButton) {
