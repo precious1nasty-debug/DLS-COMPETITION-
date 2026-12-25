@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - test/void-match-preview
+      - test/password-reset-preview
     paths:
       - "**"
       - ".github/workflows/firebase-hosting-test.yml"
