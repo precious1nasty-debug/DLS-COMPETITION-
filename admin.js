@@ -6363,7 +6363,7 @@ const awayName =
           <span class="fixture-score-separator">${fixture.voided === true ? "VOIDED" : "-"}</span>
           <input type="number" min="0" step="1" class="fixture-away-score" value="${score ? score.away : ""}" placeholder="0" aria-label="Away score" ${fixture.voided === true ? "disabled" : ""}>
           <strong class="fixture-away-team">${escapeHTML(awayName)}</strong>
-          ${fixture.voided === true ? '<strong>VOIDED</strong>' : `<button class="save-fixture-result" data-fixture-id="${escapeHTML(fixture.id)}">💾 Save</button><button class="void-fixture" data-fixture-id="${escapeHTML(fixture.id)}">Void Match</button>`}
+          ${fixture.voided === true ? `<strong>VOIDED</strong><button class="unvoid-fixture" data-fixture-id="${escapeHTML(fixture.id)}">↩️ Unvoid Match</button>` : `<button class="save-fixture-result" data-fixture-id="${escapeHTML(fixture.id)}">💾 Save</button><button class="void-fixture" data-fixture-id="${escapeHTML(fixture.id)}">Void Match</button>`}
         </div>
 `;
 
@@ -6385,6 +6385,24 @@ if (adminFixtureList) {
   adminFixtureList.addEventListener(
     "click",
     async function(event) {
+
+      const unvoidButton = event.target.closest(".unvoid-fixture");
+      if (unvoidButton) {
+        if (!canModifyCompetition()) return;
+        const id = unvoidButton.dataset.fixtureId;
+        const fixture = fixtures.find(item => String(item.id || "") === String(id || ""));
+        if (!fixture || fixture.voided !== true) return;
+        if (!window.confirm("Unvoid this fixture? It will return to the league as an unplayed match. You can enter its score again. Other fixtures will remain unchanged.")) return;
+        fixture.voided = false;
+        fixture.homeScore = null;
+        fixture.awayScore = null;
+        fixture.resultEntered = false;
+        fixture.updatedAt = Date.now();
+        if (!(await saveCompetition())) return;
+        renderTable(); renderFixtures(); updateSeasonControlState();
+        alert("Fixture restored. Enter and save its score when ready.");
+        return;
+      }
 
       const voidButton = event.target.closest(".void-fixture");
       if (voidButton) {
